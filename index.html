@@ -1,1 +1,110 @@
-index.html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d0b36">
+<title>G-CATION Assistant</title>
+<link rel="icon" href="https://gcation.vercel.app/assets/logo-mark.png">
+<style>
+  :root{--bg:#f6f3fa;--ink:#1c1626;--brand:#1d0b36;--accent:#7c3aed;--card:#fff;--line:#e5e0ee}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);
+    display:flex;flex-direction:column;height:100dvh}
+  header{background:var(--brand);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;
+    padding-top:max(12px,env(safe-area-inset-top))}
+  header img{width:34px;height:34px;border-radius:8px;background:#fff}
+  header .t{flex:1;line-height:1.2}
+  header .t b{display:block;font-size:16px}
+  header .t small{opacity:.75;font-size:12px}
+  header a{color:#fff;font-size:13px;text-decoration:none;border:1px solid rgba(255,255,255,.4);padding:6px 10px;border-radius:999px}
+  main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;max-width:760px;width:100%;margin:0 auto}
+  .m{max-width:85%;padding:10px 14px;border-radius:16px;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+  .u{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:4px}
+  .b{align-self:flex-start;background:var(--card);border-bottom-left-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+  .chips button{border:1px solid var(--accent);background:#fff;color:var(--accent);padding:8px 12px;border-radius:999px;
+    font-size:13px;cursor:pointer}
+  .dots span{display:inline-block;width:7px;height:7px;margin:0 2px;background:#999;border-radius:50%;animation:b 1s infinite}
+  .dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+  @keyframes b{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+  form{display:flex;gap:8px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+  .wrap{max-width:760px;width:100%;margin:0 auto;display:flex;gap:8px}
+  input{flex:1;border:1px solid var(--line);border-radius:999px;padding:12px 16px;font-size:16px;outline:none}
+  input:focus{border-color:var(--accent)}
+  button.send{border:0;background:var(--brand);color:#fff;border-radius:999px;padding:0 20px;font-size:15px;cursor:pointer}
+  button.send:disabled{opacity:.5}
+  .note{text-align:center;font-size:11px;color:#777;padding:0 0 6px}
+</style>
+</head>
+<body>
+<header>
+  <img src="https://gcation.vercel.app/assets/logo-mark.png" alt="G-CATION">
+  <div class="t"><b>G-CATION Assistant</b><small>Courses, payment &amp; app help</small></div>
+  <a href="https://gcation.vercel.app/">Main site</a>
+</header>
+
+<main id="msgs" aria-live="polite"></main>
+
+<div class="note">AI assistant. For payment checks, please call the G-CATION team.</div>
+<form id="form"><div class="wrap">
+  <input id="in" placeholder="Type your question…" autocomplete="off" maxlength="500" aria-label="Your question">
+  <button class="send" id="send" type="submit">Send</button>
+</div></form>
+
+<script>
+(function () {
+  var msgs = document.getElementById('msgs'), form = document.getElementById('form'),
+      input = document.getElementById('in'), send = document.getElementById('send');
+  var history = [];
+  try { history = JSON.parse(sessionStorage.getItem('gc_hist') || '[]'); } catch (e) {}
+  function save() { try { sessionStorage.setItem('gc_hist', JSON.stringify(history.slice(-20))); } catch (e) {} }
+
+  function add(text, who) {
+    var d = document.createElement('div'); d.className = 'm ' + who; d.textContent = text;
+    msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; return d;
+  }
+  function chips() {
+    var c = document.createElement('div'); c.className = 'chips';
+    ['What courses do you offer?', 'How do I enroll?', 'How do I pay by UPI?', 'Get the Android app'].forEach(function (q) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = q;
+      b.onclick = function () { c.remove(); ask(q); }; c.appendChild(b);
+    });
+    msgs.appendChild(c);
+  }
+
+  if (history.length) {
+    history.forEach(function (m) { add(m.content, m.role === 'user' ? 'u' : 'b'); });
+  } else {
+    add('Hi! I\'m the G-CATION assistant. Ask me about courses, enrollment, UPI payment or the Android app.', 'b');
+    chips();
+  }
+
+  async function ask(text) {
+    add(text, 'u'); history.push({ role: 'user', content: text }); save();
+    send.disabled = true;
+    var wait = add('', 'b'); wait.innerHTML = '<span class="dots"><span></span><span></span><span></span></span>';
+    try {
+      var r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: history.slice(-10) }) });
+      var data = await r.json();
+      var reply = data.reply || 'Sorry, something went wrong. Please try again.';
+      wait.textContent = reply;
+      if (r.ok) { history.push({ role: 'assistant', content: reply }); save(); }
+      else { history.pop(); save(); }
+    } catch (e) {
+      wait.textContent = 'Network error. Please try again.'; history.pop(); save();
+    }
+    send.disabled = false; msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  form.onsubmit = function (e) {
+    e.preventDefault();
+    var t = input.value.trim(); if (!t || send.disabled) return;
+    input.value = ''; ask(t);
+  };
+})();
+</script>
+</body>
+</html>
