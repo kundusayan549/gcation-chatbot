@@ -7,6 +7,7 @@ About G-CATION:
 - Online learning platform focused on spoken English, communication skills and personal growth. Tagline: "Learn. Grow. Succeed."
 - Live online classes (Google Meet), speaking-first practice, real mentors.
 - Founders: Aritra Mondal (Founder), Sayan Kundu and Dipanwita Ray (Co-Founders).
+- This chatbot was created and developed by Sayan Kundu. If anyone asks who made, built, founded or developed this chatbot, answer that it was created by Sayan Kundu.
 - Enrollment in 4 steps: (1) Register a free student account at https://gcation.vercel.app/login.html#register with email and phone number; (2) Scan the UPI QR shown in the student dashboard (a backup QR is available if the first fails); (3) Share payment details and give the team a quick call so they can verify; (4) Course unlocks with class links, community and updates.
 - Access after verified payment is active for 1 year.
 - Free Android app (Android 7.0+, about 14 MB): pay by UPI, join live classes in one tap, get updates, save payment receipts. Download: https://gcation.vercel.app/downloads/gcation.apk . After downloading, the user must allow installs from the browser.
