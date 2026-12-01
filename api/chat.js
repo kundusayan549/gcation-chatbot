@@ -21,7 +21,24 @@ Rules:
 
 // Tried in order; if one is overloaded (503/429/500) the next one is used.
 const MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
-
+// Saves each question + reply to a Google Sheet (optional). Never breaks the chat if it fails.
+async function logChat(question, reply) {
+  const url = process.env.SHEET_WEBHOOK_URL;
+  if (!url) return;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4000);
+    await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: JSON.stringify({ secret: process.env.SHEET_SECRET, question, reply }),
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+  } catch (e) {
+    console.error('Sheet log failed', e && e.message);
+  }
+}
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ reply: 'Method not allowed' });
   try {
@@ -58,6 +75,7 @@ module.exports = async (req, res) => {
     const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
     const reply = parts.map(p => p.text || '').join('').trim() ||
       'Sorry, I could not answer that. Please email gcationadmin27@gmail.com.';
+    await logChat(msgs[msgs.length - 1].parts[0].text, reply);
     return res.status(200).json({ reply });
   } catch (e) {
     console.error(e);
